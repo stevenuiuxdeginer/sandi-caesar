@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Sandi Caesar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Nunito:wght@400;600;700&display=swap');
+        
+        .wheel-container {
+            position: relative;
+            width: min(350px, 90vw);
+            height: min(350px, 90vw);
+            max-width: 350px;
+            max-height: 350px;
+            margin: 0 auto;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.1));
+        }
+        
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        
+        .wheel-inner {
+            position: absolute;
+            top: 14.3%;
+            left: 14.3%;
+            width: 71.4%;
+            height: 71.4%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #f59e0b 100%);
+            border: min(6px, 1.7vw) solid #d97706;
+            box-shadow: 
+                inset 0 4px 8px rgba(255,255,255,0.3),
+                inset 0 -4px 8px rgba(0,0,0,0.1),
+                0 0 0 2px #fff,
+                0 8px 16px rgba(0,0,0,0.15);
+            z-index: 2;
+        }
+        
+        .wheel-outer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 50%, #a5b4fc 100%);
+            border: min(6px, 1.7vw) solid #6366f1;
+            box-shadow: 
+                inset 0 4px 8px rgba(255,255,255,0.3),
+                inset 0 -4px 8px rgba(0,0,0,0.1),
+                0 0 0 2px #fff,
+                0 8px 16px rgba(0,0,0,0.15);
+            z-index: 1;
+        }
+        
+        .letter {
+            position: absolute;
+            font-family: 'Fredoka One', cursive;
+            font-size: min(20px, 5vw);
+            font-weight: bold;
+            transform-origin: center;
+            width: min(32px, 8vw);
+            height: min(32px, 8vw);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+        
+        .letter-inner {
+            color: #92400e;
+            background: rgba(255,255,255,0.8);
+            border: 2px solid #f59e0b;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .letter-outer {
+            color: #3730a3;
+            background: rgba(255,255,255,0.9);
+            border: 2px solid #6366f1;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .letter:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        
+        .bounce {
+            animation: bounce 0.5s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        
+        .glow {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+        
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-pink-100 via-purple-50 to-blue-100 font-['Nunito']">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-6 lg:mb-8">
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-['Fredoka_One'] text-purple-600 mb-2 px-4">🔐 Aplikasi Sandi Caesar 🔐</h1>
+            <p class="text-base lg:text-lg text-gray-600 px-4">Buat pesan rahasia dengan roda dan tabel interaktif!</p>
+        </div>
+
+        <!-- Toggle View -->
+        <div class="text-center mb-6 lg:mb-8 px-4">
+            <div class="inline-flex bg-white/70 backdrop-blur-sm rounded-full p-2 shadow-lg border border-purple-200 w-full max-w-md">
+                <button id="view-wheel" class="flex-1 px-3 sm:px-6 py-2 sm:py-3 rounded-full font-bold transition-all duration-200 bg-gradient-to-r from-purple-300 to-pink-300 text-purple-800 text-sm sm:text-base">
+                    🎡 <span class="hidden xs:inline">Roda Caesar</span><span class="xs:hidden">Roda</span>
+                </button>
+                <button id="view-table" class="flex-1 px-3 sm:px-6 py-2 sm:py-3 rounded-full font-bold transition-all duration-200 text-gray-600 hover:text-purple-600 text-sm sm:text-base">
+                    📊 <span class="hidden xs:inline">Tabel Caesar</span><span class="xs:hidden">Tabel</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="max-w-6xl mx-auto grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8">
+            <!-- Roda Caesar -->
+            <div id="wheel-section" class="bg-white/70 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-purple-200">
+                <h2 class="text-2xl font-bold text-center text-purple-600 mb-6 font-['Fredoka_One']">🎡 Roda Rahasia</h2>
+                
+                <div class="wheel-container mb-6">
+                    <div class="wheel-outer">
+                        <!-- Huruf luar (A-Z) -->
+                        <div id="outer-letters"></div>
+                    </div>
+                    <div class="wheel-inner">
+                        <!-- Huruf dalam (bergeser sesuai shift) -->
+                        <div id="inner-letters"></div>
+                    </div>
+                    
+                    <!-- Panah penunjuk -->
+                    <div class="absolute top-2 left-1/2 transform -translate-x-1/2">
+                        <div class="relative">
+                            <div class="w-0 h-0 border-l-6 border-r-6 border-b-12 border-l-transparent border-r-transparent border-b-red-500 filter drop-shadow-lg"></div>
+                            <div class="absolute top-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-b-8 border-l-transparent border-r-transparent border-b-white"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Titik tengah -->
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-8 h-8 bg-gradient-to-br from-yellow-300 to-orange-400 rounded-full border-4 border-white shadow-lg z-10"></div>
+                </div>
+
+                <!-- Kontrol Shift -->
+                <div class="text-center mb-4">
+                    <label class="block text-base lg:text-lg font-semibold text-gray-700 mb-2">Geser Huruf:</label>
+                    <div class="flex items-center justify-center gap-2 sm:gap-4 px-4">
+                        <button id="shift-down" class="bg-pink-300 hover:bg-pink-400 text-pink-800 font-bold py-2 px-3 sm:px-4 rounded-full transition-all duration-200 transform hover:scale-105 text-sm sm:text-base">
+                            ⬅️ <span class="hidden sm:inline">Kiri</span>
+                        </button>
+                        <span id="shift-display" class="bg-yellow-200 px-3 sm:px-4 py-2 rounded-full font-bold text-yellow-800 min-w-[50px] sm:min-w-[60px] inline-block text-sm sm:text-base">0</span>
+                        <button id="shift-up" class="bg-green-300 hover:bg-green-400 text-green-800 font-bold py-2 px-3 sm:px-4 rounded-full transition-all duration-200 transform hover:scale-105 text-sm sm:text-base">
+                            <span class="hidden sm:inline">Kanan</span> ➡️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode Toggle -->
+                <div class="text-center">
+                    <button id="mode-toggle" class="bg-gradient-to-r from-purple-300 to-pink-300 hover:from-purple-400 hover:to-pink-400 text-purple-800 font-bold py-3 px-6 rounded-full transition-all duration-200 transform hover:scale-105 glow">
+                        🔒 Mode: Enkripsi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabel Caesar -->
+            <div id="table-section" class="bg-white/70 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-green-200 hidden">
+                <h2 class="text-2xl font-bold text-center text-green-600 mb-6 font-['Fredoka_One']">📊 Tabel Rahasia</h2>
+                
+                <!-- Kontrol Shift untuk Tabel -->
+                <div class="text-center mb-6">
+                    <label class="block text-base lg:text-lg font-semibold text-gray-700 mb-2">Geser Huruf:</label>
+                    <div class="flex items-center justify-center gap-2 sm:gap-4 px-4">
+                        <button id="table-shift-down" class="bg-pink-300 hover:bg-pink-400 text-pink-800 font-bold py-2 px-3 sm:px-4 rounded-full transition-all duration-200 transform hover:scale-105 text-sm sm:text-base">
+                            ⬅️ <span class="hidden sm:inline">Kiri</span>
+                        </button>
+                        <span id="table-shift-display" class="bg-yellow-200 px-3 sm:px-4 py-2 rounded-full font-bold text-yellow-800 min-w-[50px] sm:min-w-[60px] inline-block text-sm sm:text-base">0</span>
+                        <button id="table-shift-up" class="bg-green-300 hover:bg-green-400 text-green-800 font-bold py-2 px-3 sm:px-4 rounded-full transition-all duration-200 transform hover:scale-105 text-sm sm:text-base">
+                            <span class="hidden sm:inline">Kanan</span> ➡️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabel Caesar -->
+                <div class="overflow-x-auto mb-6 px-2">
+                    <div class="bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-3 sm:p-4 border-2 border-blue-200">
+                        <div class="text-center mb-3">
+                            <span class="text-xs sm:text-sm font-semibold text-blue-600">Huruf Asli ↓ | Huruf Sandi →</span>
+                        </div>
+                        <table class="w-full text-center min-w-[200px]">
+                            <thead>
+                                <tr>
+                                    <th class="p-2 sm:p-3 bg-blue-200 rounded-tl-lg font-bold text-blue-800 text-sm sm:text-base">Asli</th>
+                                    <th id="table-header" class="p-2 sm:p-3 bg-green-200 rounded-tr-lg font-bold text-green-800 text-sm sm:text-base">Sandi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="caesar-table">
+                                <!-- Tabel akan diisi oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Mode Toggle untuk Tabel -->
+                <div class="text-center">
+                    <button id="table-mode-toggle" class="bg-gradient-to-r from-purple-300 to-pink-300 hover:from-purple-400 hover:to-pink-400 text-purple-800 font-bold py-3 px-6 rounded-full transition-all duration-200 transform hover:scale-105 glow">
+                        🔒 Mode: Enkripsi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Input dan Output -->
+            <div class="bg-white/70 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-pink-200">
+                <h2 class="text-2xl font-bold text-center text-pink-600 mb-6 font-['Fredoka_One']">✨ Pesan Rahasia</h2>
+                
+                <div class="space-y-6">
+                    <!-- Input -->
+                    <div>
+                        <label class="block text-base lg:text-lg font-semibold text-gray-700 mb-2">
+                            <span id="input-label">📝 Tulis Pesan:</span>
+                        </label>
+                        <textarea 
+                            id="input-text" 
+                            placeholder="Ketik pesan rahasia di sini..."
+                            class="w-full h-24 sm:h-32 p-3 sm:p-4 border-2 border-purple-200 rounded-2xl focus:border-purple-400 focus:outline-none resize-none text-base lg:text-lg bg-white/80"
+                        ></textarea>
+                    </div>
+
+                    <!-- Tombol Proses -->
+                    <div class="text-center">
+                        <button id="process-btn" class="bg-gradient-to-r from-blue-300 to-purple-300 hover:from-blue-400 hover:to-purple-400 text-blue-800 font-bold py-2 sm:py-3 px-6 sm:px-8 rounded-full transition-all duration-200 transform hover:scale-105 text-base lg:text-lg">
+                            🪄 Buat Sandi!
+                        </button>
+                    </div>
+
+                    <!-- Output -->
+                    <div>
+                        <label class="block text-base lg:text-lg font-semibold text-gray-700 mb-2">
+                            <span id="output-label">🔐 Hasil Sandi:</span>
+                        </label>
+                        <div id="output-text" class="w-full h-24 sm:h-32 p-3 sm:p-4 border-2 border-pink-200 rounded-2xl bg-gradient-to-br from-yellow-50 to-pink-50 text-base lg:text-lg font-mono overflow-auto">
+                            <span class="text-gray-400 italic">Hasil akan muncul di sini...</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Copy -->
+                    <div class="text-center">
+                        <button id="copy-btn" class="bg-gradient-to-r from-green-300 to-teal-300 hover:from-green-400 hover:to-teal-400 text-green-800 font-bold py-2 px-4 sm:px-6 rounded-full transition-all duration-200 transform hover:scale-105 opacity-50 cursor-not-allowed text-sm sm:text-base" disabled>
+                            📋 Salin Hasil
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Penjelasan -->
+        <div class="max-w-4xl mx-auto mt-6 lg:mt-8 bg-white/70 backdrop-blur-sm rounded-3xl p-4 sm:p-6 shadow-xl border border-blue-200 mx-4">
+            <h3 class="text-lg sm:text-xl font-bold text-center text-blue-600 mb-4 font-['Fredoka_One']">🤔 Cara Kerja Sandi Caesar</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 text-gray-700 text-sm sm:text-base">
+                <div class="space-y-2">
+                    <p><strong>🔒 Enkripsi:</strong> Mengubah pesan biasa menjadi sandi rahasia</p>
+                    <p><strong>🔓 Dekripsi:</strong> Mengubah sandi rahasia kembali ke pesan biasa</p>
+                </div>
+                <div class="space-y-2">
+                    <p><strong>🎡 Roda:</strong> Menunjukkan huruf mana yang berubah jadi apa</p>
+                    <p><strong>📊 Tabel:</strong> Daftar lengkap konversi huruf A-Z</p>
+                    <p><strong>🔢 Geser:</strong> Menentukan seberapa jauh huruf bergeser</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentShift = 0;
+        let isEncryptMode = true;
+        let currentView = 'wheel'; // 'wheel' atau 'table'
+        
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        
+        // Inisialisasi roda
+        function initializeWheel() {
+            const outerContainer = document.getElementById('outer-letters');
+            const innerContainer = document.getElementById('inner-letters');
+            
+            outerContainer.innerHTML = '';
+            innerContainer.innerHTML = '';
+            
+            // Huruf luar (tetap)
+            for (let i = 0; i < 26; i++) {
+                const letter = document.createElement('div');
+                letter.className = 'letter letter-outer';
+                letter.textContent = alphabet[i];
+                
+                const angle = (i * 360 / 26) - 90; // Mulai dari atas
+                const radius = 155;
+                const x = Math.cos(angle * Math.PI / 180) * radius;
+                const y = Math.sin(angle * Math.PI / 180) * radius;
+                
+                letter.style.left = `calc(50% + ${x}px - 16px)`;
+                letter.style.top = `calc(50% + ${y}px - 16px)`;
+                
+                outerContainer.appendChild(letter);
+            }
+            
+            updateInnerWheel();
+        }
+        
+        // Update roda dalam
+        function updateInnerWheel() {
+            const innerContainer = document.getElementById('inner-letters');
+            innerContainer.innerHTML = '';
+            
+            for (let i = 0; i < 26; i++) {
+                const letter = document.createElement('div');
+                letter.className = 'letter letter-inner';
+                
+                // Hitung huruf yang bergeser - posisi 0 = huruf sama dengan huruf luar
+                const shiftedIndex = (i + currentShift) % 26;
+                letter.textContent = alphabet[shiftedIndex];
+                
+                const angle = (i * 360 / 26) - 90;
+                const radius = 105;
+                const x = Math.cos(angle * Math.PI / 180) * radius;
+                const y = Math.sin(angle * Math.PI / 180) * radius;
+                
+                letter.style.left = `calc(50% + ${x}px - 16px)`;
+                letter.style.top = `calc(50% + ${y}px - 16px)`;
+                
+                innerContainer.appendChild(letter);
+            }
+            
+            document.getElementById('shift-display').textContent = currentShift;
+        }
+        
+        // Inisialisasi tabel Caesar
+        function initializeCaesarTable() {
+            updateCaesarTable();
+        }
+        
+        // Update tabel Caesar
+        function updateCaesarTable() {
+            const tableBody = document.getElementById('caesar-table');
+            const tableHeader = document.getElementById('table-header');
+            
+            tableBody.innerHTML = '';
+            
+            // Update header berdasarkan mode
+            if (isEncryptMode) {
+                tableHeader.textContent = `Sandi (Geser +${currentShift})`;
+                tableHeader.className = 'p-2 bg-green-200 rounded-tr-lg font-bold text-green-800';
+            } else {
+                tableHeader.textContent = `Asli (Geser -${currentShift})`;
+                tableHeader.className = 'p-2 bg-orange-200 rounded-tr-lg font-bold text-orange-800';
+            }
+            
+            // Buat baris tabel
+            for (let i = 0; i < 26; i++) {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-blue-100 transition-colors duration-200';
+                
+                // Kolom huruf asli
+                const originalCell = document.createElement('td');
+                originalCell.className = 'p-2 sm:p-3 border-b border-blue-100 font-bold text-blue-700 bg-blue-50 text-sm sm:text-base';
+                originalCell.textContent = alphabet[i];
+                
+                // Kolom huruf sandi
+                const cipherCell = document.createElement('td');
+                cipherCell.className = 'p-2 sm:p-3 border-b border-green-100 font-bold text-green-700 bg-green-50 text-sm sm:text-base';
+                
+                if (isEncryptMode) {
+                    const shiftedIndex = (i + currentShift) % 26;
+                    cipherCell.textContent = alphabet[shiftedIndex];
+                } else {
+                    const shiftedIndex = (i - currentShift + 26) % 26;
+                    cipherCell.textContent = alphabet[shiftedIndex];
+                }
+                
+                row.appendChild(originalCell);
+                row.appendChild(cipherCell);
+                tableBody.appendChild(row);
+            }
+            
+            document.getElementById('table-shift-display').textContent = currentShift;
+        }
+        
+        // Toggle antara roda dan tabel
+        function switchView(view) {
+            currentView = view;
+            
+            const wheelSection = document.getElementById('wheel-section');
+            const tableSection = document.getElementById('table-section');
+            const wheelBtn = document.getElementById('view-wheel');
+            const tableBtn = document.getElementById('view-table');
+            
+            if (view === 'wheel') {
+                wheelSection.classList.remove('hidden');
+                tableSection.classList.add('hidden');
+                wheelBtn.className = 'px-6 py-3 rounded-full font-bold transition-all duration-200 bg-gradient-to-r from-purple-300 to-pink-300 text-purple-800';
+                tableBtn.className = 'px-6 py-3 rounded-full font-bold transition-all duration-200 text-gray-600 hover:text-purple-600';
+            } else {
+                wheelSection.classList.add('hidden');
+                tableSection.classList.remove('hidden');
+                wheelBtn.className = 'px-6 py-3 rounded-full font-bold transition-all duration-200 text-gray-600 hover:text-purple-600';
+                tableBtn.className = 'px-6 py-3 rounded-full font-bold transition-all duration-200 bg-gradient-to-r from-green-300 to-blue-300 text-green-800';
+                updateCaesarTable();
+            }
+        }
+        
+        // Caesar cipher function
+        function caesarCipher(text, shift, encrypt = true) {
+            if (!encrypt) shift = -shift;
+            
+            return text.split('').map(char => {
+                if (char.match(/[a-zA-Z]/)) {
+                    const isUpperCase = char === char.toUpperCase();
+                    const charCode = char.toLowerCase().charCodeAt(0);
+                    const shifted = ((charCode - 97 + shift + 26) % 26) + 97;
+                    const result = String.fromCharCode(shifted);
+                    return isUpperCase ? result.toUpperCase() : result;
+                }
+                return char;
+            }).join('');
+        }
+        
+        // Update UI berdasarkan mode
+        function updateModeUI() {
+            const modeBtn = document.getElementById('mode-toggle');
+            const inputLabel = document.getElementById('input-label');
+            const outputLabel = document.getElementById('output-label');
+            const processBtn = document.getElementById('process-btn');
+            
+            if (isEncryptMode) {
+                modeBtn.innerHTML = '🔒 Mode: Enkripsi';
+                modeBtn.className = 'bg-gradient-to-r from-purple-300 to-pink-300 hover:from-purple-400 hover:to-pink-400 text-purple-800 font-bold py-3 px-6 rounded-full transition-all duration-200 transform hover:scale-105 glow';
+                inputLabel.innerHTML = '📝 Tulis Pesan:';
+                outputLabel.innerHTML = '🔐 Hasil Sandi:';
+                processBtn.innerHTML = '🪄 Buat Sandi!';
+            } else {
+                modeBtn.innerHTML = '🔓 Mode: Dekripsi';
+                modeBtn.className = 'bg-gradient-to-r from-green-300 to-blue-300 hover:from-green-400 hover:to-blue-400 text-green-800 font-bold py-3 px-6 rounded-full transition-all duration-200 transform hover:scale-105 glow';
+                inputLabel.innerHTML = '🔐 Masukkan Sandi:';
+                outputLabel.innerHTML = '📝 Pesan Asli:';
+                processBtn.innerHTML = '🔍 Buka Sandi!';
+            }
+        }
+        
+        // Event listeners untuk toggle view
+        document.getElementById('view-wheel').addEventListener('click', () => {
+            switchView('wheel');
+        });
+        
+        document.getElementById('view-table').addEventListener('click', () => {
+            switchView('table');
+        });
+        
+        // Event listeners untuk kontrol tabel
+        document.getElementById('table-shift-up').addEventListener('click', () => {
+            currentShift = (currentShift + 1) % 26;
+            updateCaesarTable();
+            if (currentView === 'wheel') updateInnerWheel();
+        });
+        
+        document.getElementById('table-shift-down').addEventListener('click', () => {
+            currentShift = currentShift === 0 ? 25 : currentShift - 1;
+            updateCaesarTable();
+            if (currentView === 'wheel') updateInnerWheel();
+        });
+        
+        document.getElementById('table-mode-toggle').addEventListener('click', () => {
+            isEncryptMode = !isEncryptMode;
+            updateModeUI();
+            updateTableModeUI();
+            updateCaesarTable();
+            document.getElementById('output-text').innerHTML = '<span class="text-gray-400 italic">Hasil akan muncul di sini...</span>';
+            document.getElementById('copy-btn').disabled = true;
+            document.getElementById('copy-btn').className = 'bg-gradient-to-r from-green-300 to-teal-300 hover:from-green-400 hover:to-teal-400 text-green-800 font-bold py-2 px-6 rounded-full transition-all duration-200 transform hover:scale-105 opacity-50 cursor-not-allowed';
+        });
+        
+        // Event listeners untuk roda
+        document.getElementById('shift-up').addEventListener('click', () => {
+            currentShift = (currentShift + 1) % 26;
+            updateInnerWheel();
+            updateCaesarTable();
+            document.querySelector('.wheel-inner').classList.add('bounce');
+            setTimeout(() => document.querySelector('.wheel-inner').classList.remove('bounce'), 500);
+        });
+        
+        document.getElementById('shift-down').addEventListener('click', () => {
+            currentShift = currentShift === 0 ? 25 : currentShift - 1;
+            updateInnerWheel();
+            updateCaesarTable();
+            document.querySelector('.wheel-inner').classList.add('bounce');
+            setTimeout(() => document.querySelector('.wheel-inner').classList.remove('bounce'), 500);
+        });
+        
+        // Update UI mode untuk tabel
+        function updateTableModeUI() {
+            const tableModeBtn = document.getElementById('table-mode-toggle');
+            
+            if (isEncryptMode) {
+                tableModeBtn.innerHTML = '🔒 Mode: Enkripsi';
+                tableModeBtn.className = 'bg-gradient-to-r from-purple-300 to-pink-300 hover:from-purple-400 hover:to-pink-400 text-purple-800 font-bold py-3 px-6 rounded-full transition-all duration-200 transform hover:scale-105 glow';
+            } else {
+                tableModeBtn.innerHTML = '🔓 Mode: Dekripsi';
+                tableModeBtn.className = 'bg-gradient-to-r from-green-300 to-blue-300 hover:from-green-400 hover:to-blue-400 text-green-800 font-bold py-3 px-6 rounded-full transition-all duration-200 transform hover:scale-105 glow';
+            }
+        }
+        
+        document.getElementById('mode-toggle').addEventListener('click', () => {
+            isEncryptMode = !isEncryptMode;
+            updateModeUI();
+            updateTableModeUI();
+            updateCaesarTable();
+            document.getElementById('output-text').innerHTML = '<span class="text-gray-400 italic">Hasil akan muncul di sini...</span>';
+            document.getElementById('copy-btn').disabled = true;
+            document.getElementById('copy-btn').className = 'bg-gradient-to-r from-green-300 to-teal-300 hover:from-green-400 hover:to-teal-400 text-green-800 font-bold py-2 px-6 rounded-full transition-all duration-200 transform hover:scale-105 opacity-50 cursor-not-allowed';
+        });
+        
+        document.getElementById('process-btn').addEventListener('click', () => {
+            const inputText = document.getElementById('input-text').value;
+            if (!inputText.trim()) {
+                alert('Silakan masukkan teks terlebih dahulu! 😊');
+                return;
+            }
+            
+            const result = caesarCipher(inputText, currentShift, isEncryptMode);
+            const outputDiv = document.getElementById('output-text');
+            
+            outputDiv.textContent = result;
+            outputDiv.classList.add('slide-in');
+            
+            // Enable copy button
+            const copyBtn = document.getElementById('copy-btn');
+            copyBtn.disabled = false;
+            copyBtn.className = 'bg-gradient-to-r from-green-300 to-teal-300 hover:from-green-400 hover:to-teal-400 text-green-800 font-bold py-2 px-6 rounded-full transition-all duration-200 transform hover:scale-105';
+            
+            setTimeout(() => outputDiv.classList.remove('slide-in'), 300);
+        });
+        
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            const outputText = document.getElementById('output-text').textContent;
+            navigator.clipboard.writeText(outputText).then(() => {
+                const btn = document.getElementById('copy-btn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ Tersalin!';
+                btn.classList.add('bounce');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('bounce');
+                }, 1500);
+            });
+        });
+        
+        // Auto-process saat mengetik (dengan delay)
+        let typingTimer;
+        document.getElementById('input-text').addEventListener('input', () => {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                const inputText = document.getElementById('input-text').value;
+                if (inputText.trim()) {
+                    const result = caesarCipher(inputText, currentShift, isEncryptMode);
+                    document.getElementById('output-text').textContent = result;
+                    
+                    const copyBtn = document.getElementById('copy-btn');
+                    copyBtn.disabled = false;
+                    copyBtn.className = 'bg-gradient-to-r from-green-300 to-teal-300 hover:from-green-400 hover:to-teal-400 text-green-800 font-bold py-2 px-6 rounded-full transition-all duration-200 transform hover:scale-105';
+                }
+            }, 500);
+        });
+        
+        // Inisialisasi
+        initializeWheel();
+        initializeCaesarTable();
+        updateModeUI();
+        updateTableModeUI();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9814b7f4167912b0',t:'MTc1ODIzOTE0My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
